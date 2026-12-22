@@ -1,0 +1,12 @@
+torch
+torchvision
+timm
+transformers
+huggingface_hub
+fastapi
+uvicorn
+python-multipart
+pillow
+numpy
+scipy
+opencv-python-headless

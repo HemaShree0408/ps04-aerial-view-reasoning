@@ -1,0 +1,46 @@
+"""The full pipeline in three calls, shared by the API and the benchmark runner:
+
+    guard(before, after)            -> guardrail result          (Stage 2)
+    get_scene(before, after, id)    -> scene record, cached      (Stages 3-6)
+    ask(scene, question, qid)       -> {"id", "answer", "region"} + details  (Stages 7-8)
+"""
+from . import config, query_parser, reasoning, scene as scene_mod, vlm
+
+
+def guard(before, after, mode=None):
+    """Returns {"status": "passed" | "rejected" | "unavailable" | "skipped", "allowed": bool, ...}.
+    strict: block on rejection or VLM error.  warn: block only on rejection.  off: skip."""
+    mode = (mode or config.GUARDRAIL_MODE).lower()
+    if mode == "off":
+        return {"status": "skipped", "allowed": True}
+    try:
+        r = vlm.check_images(before, after)
+    except vlm.VLMError as e:
+        return {"status": "unavailable", "allowed": mode != "strict", "error": str(e)[:300]}
+    return {"status": "passed" if r["usable_for_analysis"] else "rejected",
+            "allowed": r["usable_for_analysis"], **r}
+
+
+def get_scene(before, after, scene_id, use_cache=True):
+    return scene_mod.analyse(before, after, scene_id, use_cache)
+
+
+def official(result, qid):
+    """Exactly the three fields of the submission format."""
+    a = result["answer"]
+    return {"id": qid, "answer": a if isinstance(a, int) else str(a).lower(), "region": result["region"]}
+
+
+def ask(scene, question, qid, use_vlm=True):
+    query, source = query_parser.parse(question, use_vlm)
+    res = reasoning.answer(query, scene)
+    return {**official(res, qid),
+            "region_name": res["region_name"],
+            "question": question,
+            "question_type": query["question_type"],
+            "damage_levels": query["damage_levels"],
+            "parser": source,
+            "query": query,
+            "evidence_building_ids": res["evidence_building_ids"],
+            "note": res["note"],
+            "scene_id": scene["scene_id"]}
