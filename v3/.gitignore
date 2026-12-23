@@ -1,0 +1,19 @@
+# secrets
+.env
+
+# large files (shared by Drive / release link instead)
+models/*.pt
+*.ckpt
+*.zip
+CIT_Hackathon_PS04_aerial/
+
+# generated
+outputs/
+damage_maps/
+polygon_viz/
+__pycache__/
+*.pyc
+~$*.docx
+share/
+models/**/*.safetensors
+demo_metadata/

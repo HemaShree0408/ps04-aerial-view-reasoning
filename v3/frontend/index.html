@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aerial View Image Reasoning — PS-04</title>
+<style>
+  :root {
+    --bg: #0f172a; --panel: #111c33; --panel2: #16233f; --line: #24324f; --text: #e5e7eb; --muted: #94a3b8;
+    --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444;
+    --none: #2ecc71; --minor: #f1c40f; --major: #e67e22; --destroyed: #e74c3c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--line); background: #0b1224; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 650; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .chips { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .chip.ok { color: var(--ok); border-color: #14532d; } .chip.bad { color: var(--bad); border-color: #7f1d1d; } .chip.warn { color: var(--warn); border-color: #78350f; }
+  main { max-width: 1320px; margin: 0 auto; padding: 20px 24px 60px; display: grid; gap: 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .drop { border: 2px dashed var(--line); border-radius: 10px; min-height: 220px; display: grid; place-items: center; text-align: center; color: var(--muted); cursor: pointer; position: relative; overflow: hidden; background: var(--panel2); }
+  .drop:hover, .drop.over { border-color: var(--accent); color: var(--text); }
+  .drop img { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; background: #000; }
+  .drop .tag { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,.65); padding: 2px 8px; border-radius: 6px; font-size: 12px; color: #fff; z-index: 2; }
+  .drop input { display: none; }
+  button { background: var(--accent); color: #04121f; border: 0; border-radius: 8px; padding: 10px 18px; font-weight: 650; cursor: pointer; font-size: 14px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 500; padding: 6px 12px; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .status { color: var(--muted); font-size: 14px; }
+  .status.err { color: var(--bad); }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; vertical-align: -3px; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+  .results { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .imgbox img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .tabs button { background: var(--panel2); color: var(--muted); border: 1px solid var(--line); padding: 5px 12px; font-weight: 500; }
+  .tabs button.on { color: var(--text); border-color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .guard { padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-bottom: 14px; border: 1px solid var(--line); }
+  .guard.passed { border-color: #14532d; background: #052e16; } .guard.rejected { border-color: #7f1d1d; background: #2a0a0a; }
+  .guard.unavailable, .guard.skipped { border-color: #78350f; background: #1f1405; }
+  .ask { display: flex; gap: 10px; }
+  .ask input { flex: 1; background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 11px 14px; font-size: 15px; }
+  .ask input:focus { outline: none; border-color: var(--accent); }
+  .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .examples button { background: var(--panel2); color: var(--muted); border: 1px solid var(--line); font-weight: 400; font-size: 13px; padding: 5px 10px; }
+  .examples button:hover { color: var(--text); border-color: var(--accent); }
+  .answer { margin-top: 16px; }
+  .big { font-size: 34px; font-weight: 700; line-height: 1.1; }
+  .big.cbd { color: var(--warn); font-size: 26px; }
+  .kv { display: grid; grid-template-columns: 140px 1fr; gap: 4px 12px; font-size: 14px; margin-top: 12px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  pre { background: #0b1224; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; overflow: auto; margin: 12px 0 0; white-space: pre-wrap; word-break: break-all; }
+  .history { margin-top: 18px; font-size: 13px; }
+  .history div { padding: 6px 0; border-top: 1px solid var(--line); cursor: pointer; color: var(--muted); }
+  .history div:hover { color: var(--text); }
+  .history b { color: var(--text); }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; max-height: 290px; overflow: auto; padding: 2px; }
+  .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; cursor: pointer; font-size: 12px; position: relative; }
+  .card:hover, .card.on { border-color: var(--accent); }
+  .card img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .card .meta { padding: 4px 6px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .badge { position: absolute; top: 5px; right: 5px; background: rgba(0,0,0,.7); color: #fff; border-radius: 5px; padding: 0 6px; font-size: 11px; }
+  .card .badge.c { left: 5px; right: auto; background: rgba(20,83,45,.85); }
+  .or { text-align: center; color: var(--muted); margin: 16px 0; font-size: 13px; }
+  .pq { display: grid; gap: 6px; margin-top: 12px; }
+  .pq button { text-align: left; background: var(--panel2); color: var(--text); border: 1px solid var(--line); font-weight: 400; font-size: 13px; padding: 7px 10px; display: flex; gap: 10px; }
+  .pq button:hover { border-color: var(--accent); }
+  .pq .exp { margin-left: auto; color: var(--muted); white-space: nowrap; }
+  .pq .res { width: 18px; text-align: center; }
+  .match { padding: 8px 12px; border-radius: 8px; margin-top: 12px; font-size: 14px; }
+  .match.ok { background: #052e16; border: 1px solid #14532d; } .match.no { background: #2a0a0a; border: 1px solid #7f1d1d; }
+  @media (max-width: 900px) { .grid2, .results { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Aerial View Image Reasoning</h1>
+    <div class="sub">PS-04 · before/after satellite damage Q&amp;A with evidence</div>
+  </div>
+  <div class="chips" id="chips"><span class="chip">checking server…</span></div>
+</header>
+
+<main>
+  <section>
+    <h2>1 · Pick a practice pair, or upload your own</h2>
+    <div class="row" style="margin:0 0 10px">
+      <label class="status"><input type="checkbox" id="onlyQ" checked> only pairs with practice questions</label>
+      <span class="status" id="galleryStatus"></span>
+    </div>
+    <div class="gallery" id="gallery"></div>
+    <div class="or">— or upload a before / after pair —</div>
+    <div class="grid2">
+      <label class="drop" id="dropBefore"><span class="tag">BEFORE</span><span>Drop or click to choose the <b>before</b> image</span><input type="file" accept="image/*" id="fileBefore"></label>
+      <label class="drop" id="dropAfter"><span class="tag">AFTER</span><span>Drop or click to choose the <b>after</b> image</span><input type="file" accept="image/*" id="fileAfter"></label>
+    </div>
+    <div class="row">
+      <button id="analyse" disabled>Analyse image pair</button>
+      <span class="status" id="analyseStatus"></span>
+    </div>
+  </section>
+
+  <section id="sceneSection" class="hidden">
+    <h2>2 · Damage assessment</h2>
+    <div id="guard" class="guard"></div>
+    <div class="results">
+      <div class="imgbox">
+        <div class="tabs" id="tabs">
+          <button data-k="answer" class="hidden">Answer evidence</button>
+          <button data-k="map" class="on">Damage map</button>
+          <button data-k="after">After</button>
+          <button data-k="before">Before</button>
+        </div>
+        <img id="mainImg" alt="annotated image">
+      </div>
+      <div>
+        <table id="counts"></table>
+        <div style="height:16px"></div>
+        <table id="quads"></table>
+        <div class="status" id="timing" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="askSection" class="hidden">
+    <h2>3 · Ask a question</h2>
+    <div class="ask">
+      <input id="question" placeholder="e.g. How many destroyed buildings are there in the top-left quadrant?" autocomplete="off">
+      <button id="askBtn">Ask</button>
+    </div>
+    <div id="pqBox" class="hidden">
+      <div class="row" style="margin-top:12px"><b style="font-size:14px">Practice questions for this pair</b>
+        <button class="ghost" id="runAll">Run all</button><span class="status" id="pqScore"></span></div>
+      <div class="pq" id="pq"></div>
+    </div>
+    <div class="examples" id="examples"></div>
+    <div class="status" id="askStatus" style="margin-top:10px"></div>
+    <div class="answer hidden" id="answer">
+      <div class="big" id="ansBig"></div>
+      <div class="kv" id="ansKv"></div>
+      <div id="ansMatch"></div>
+      <pre id="ansJson"></pre>
+      <div class="row"><button class="ghost" id="copyBtn">Copy official JSON</button><button class="ghost" id="dlBtn">Download answers.jsonl</button></div>
+    </div>
+    <div class="history" id="history"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+// Backend address. Empty = same server that serves this page. Override with ?api=http://host:port
+// or by setting window.API_BASE before this script.
+const API = (new URLSearchParams(location.search).get("api") || window.API_BASE || "").replace(/\/$/, "");
+const U = p => !p || /^(https?:|blob:|data:)/.test(p) ? p : API + p;
+const COL = {"no-damage": "var(--none)", "minor-damage": "var(--minor)", "major-damage": "var(--major)", "destroyed": "var(--destroyed)", "un-classified": "#95a5a6"};
+const LEVELS = ["no-damage", "minor-damage", "major-damage", "destroyed"];
+const EXAMPLES = [
+  "How many destroyed buildings are there in the image?",
+  "Count the damaged buildings (minor, major or destroyed) in the top-right quadrant.",
+  "Which quadrant has the most damaged buildings?",
+  "Is the left half of the image more damaged than the right half?",
+  "How many houses in the bottom half are still intact?",
+  "Which building in the image is a hospital?",
+];
+let files = {before: null, after: null}, scene = null, images = {}, answers = [], view = "map";
+let samples = [], sample = null, expected = {};
+
+async function loadSamples() {
+  try { samples = await (await fetch(U("/api/samples"))).json(); } catch { samples = []; }
+  drawGallery();
+}
+function drawGallery() {
+  const only = $("onlyQ").checked, list = samples.filter(s => !only || s.questions.length);
+  $("galleryStatus").textContent = samples.length ? `${list.length} pairs` : "no practice data found on the server";
+  $("gallery").innerHTML = list.map(s => `<div class="card${sample && sample.pair_id === s.pair_id ? " on" : ""}" data-p="${s.pair_id}">
+      <img loading="lazy" src="${U(s.thumb_url)}"><div class="meta">${s.disaster || s.pair_id}</div>
+      ${s.questions.length ? `<span class="badge">${s.questions.length} Q</span>` : ""}${s.cached ? '<span class="badge c">ready</span>' : ""}</div>`).join("");
+  for (const c of $("gallery").children) c.onclick = () => pickSample(samples.find(s => s.pair_id === c.dataset.p));
+}
+$("onlyQ").onchange = drawGallery;
+
+function preview(which, url) {
+  const box = $(which === "before" ? "dropBefore" : "dropAfter");
+  box.querySelector("img")?.remove();
+  const img = document.createElement("img"); img.src = U(url); box.appendChild(img);
+}
+
+async function pickSample(s) {
+  sample = s; drawGallery();
+  const st = $("analyseStatus");
+  busy(st, `Analysing practice pair ${s.pair_id} (${s.disaster || ""})…` + (s.cached ? "" : " first time: the models run, a few seconds on GPU, longer on CPU"));
+  try {
+    const r = await fetch(U(`/api/samples/${s.pair_id}/analyse`), {method: "POST"});
+    const j = await r.json();
+    if (r.status === 422) { showGuard(j.guardrail); fail(st, "Rejected by the image check: " + (j.guardrail.reason || "")); return; }
+    if (!r.ok) throw new Error(j.detail || r.statusText);
+    s.cached = true; drawGallery();
+    preview("before", j.before_url); preview("after", j.after_url); files = {before: null, after: null};
+    scene = j; answers = []; $("history").innerHTML = ""; $("answer").classList.add("hidden");
+    images = {map: j.map_url, before: j.before_url, after: j.after_url};
+    showScene(j); showPracticeQs(s);
+    st.className = "status"; st.textContent = `Done: ${j.counts.total} buildings found in ${s.pair_id}.`;
+    $("sceneSection").scrollIntoView({behavior: "smooth"});
+  } catch (e) { fail(st, "Error: " + e.message); }
+}
+
+function fmtAns(a) { return a === null || a === undefined ? "—" : String(a); }
+function sameAnswer(got, key) {
+  if (typeof key === "number") return typeof got === "number" && (key <= 20 ? got === key : Math.abs(got - key) <= 0.1 * key);
+  return String(got).toLowerCase() === String(key).toLowerCase();
+}
+function iou(a, b) {
+  if (!a || !b) return (!a && !b) ? 1 : 0;
+  const ix = Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])), iy = Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const inter = ix * iy, u = (a[2]-a[0])*(a[3]-a[1]) + (b[2]-b[0])*(b[3]-b[1]) - inter; return u ? inter / u : 0;
+}
+function showPracticeQs(s) {
+  expected = {};
+  for (const q of s.questions) expected[q.question] = q;
+  $("pqBox").classList.toggle("hidden", !s.questions.length); $("pqScore").textContent = "";
+  $("pq").innerHTML = s.questions.map((q, i) => `<button data-i="${i}"><span class="res" id="pqr${i}"></span><span>${q.question}</span>
+     <span class="exp">key: ${q.answer !== undefined ? fmtAns(q.answer) : "?"}</span></button>`).join("");
+  for (const b of $("pq").children) b.onclick = () => { $("question").value = s.questions[+b.dataset.i].question; ask(); };
+}
+$("runAll").onclick = async () => {
+  if (!sample) return; let ok = 0;
+  for (const [i, q] of sample.questions.entries()) { $("question").value = q.question; const j = await ask(); if (j && q.answer !== undefined && sameAnswer(j.answer, q.answer)) ok++; }
+  $("pqScore").textContent = `${ok}/${sample.questions.length} match the key`;
+};
+
+async function health() {
+  try {
+    const h = await (await fetch(U("/api/health"))).json();
+    const c = (txt, cls) => `<span class="chip ${cls}">${txt}</span>`;
+    $("chips").innerHTML = c(`device: ${h.device}`, h.device === "cuda" ? "ok" : "") +
+      c(h.unet_checkpoint ? "U-Net ready" : "U-Net missing", h.unet_checkpoint ? "ok" : "bad") +
+      c(h.vlm_key_configured ? "VLM key set" : "no VLM key", h.vlm_key_configured ? "ok" : "warn") +
+      c(`guardrail: ${h.guardrail_mode}`, "");
+  } catch { $("chips").innerHTML = '<span class="chip bad">server not reachable</span>'; }
+}
+
+function setFile(which, f) {
+  if (!f || !f.type.startsWith("image/")) return;
+  files[which] = f; sample = null; $("pqBox").classList.add("hidden"); drawGallery();
+  const box = $(which === "before" ? "dropBefore" : "dropAfter");
+  box.querySelector("img")?.remove();
+  const img = document.createElement("img"); img.src = URL.createObjectURL(f); box.appendChild(img);
+  $("analyse").disabled = !(files.before && files.after);
+}
+for (const [which, drop, input] of [["before", "dropBefore", "fileBefore"], ["after", "dropAfter", "fileAfter"]]) {
+  $(input).onchange = e => setFile(which, e.target.files[0]);
+  const d = $(drop);
+  d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
+  d.ondragleave = () => d.classList.remove("over");
+  d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); setFile(which, e.dataTransfer.files[0]); };
+}
+
+function busy(el, msg) { el.className = "status"; el.innerHTML = `<span class="spinner"></span>${msg}`; }
+function fail(el, msg) { el.className = "status err"; el.textContent = msg; }
+
+$("analyse").onclick = async () => {
+  const st = $("analyseStatus"); $("analyse").disabled = true;
+  busy(st, "Checking the images, finding buildings and grading damage… (first run loads the models, this can take a minute)");
+  const fd = new FormData(); fd.append("before", files.before); fd.append("after", files.after);
+  try {
+    const r = await fetch(U("/api/scenes"), {method: "POST", body: fd});
+    const j = await r.json();
+    if (r.status === 422) { showGuard(j.guardrail); $("sceneSection").classList.remove("hidden"); $("askSection").classList.add("hidden");
+      fail(st, "Rejected by the image check: " + (j.guardrail.reason || "not a usable satellite image pair")); return; }
+    if (!r.ok) throw new Error(j.detail || r.statusText);
+    scene = j; answers = []; $("history").innerHTML = ""; $("answer").classList.add("hidden");
+    images = {map: j.map_url, before: j.before_url, after: j.after_url};
+    showScene(j); st.className = "status"; st.textContent = `Done: ${j.counts.total} buildings found.`;
+  } catch (e) { fail(st, "Error: " + e.message); }
+  finally { $("analyse").disabled = false; }
+};
+
+function showGuard(g) {
+  const el = $("guard"); el.className = "guard " + g.status;
+  const msg = {passed: g.metadata_before ? "✔ Satellite metadata found in both files; VLM check skipped." : "✔ Image check passed: both look like satellite images of the same area.",
+               rejected: "✖ Image check failed: " + (g.reason || ""),
+               unavailable: "⚠ Image check unavailable (VLM did not respond); analysis continued.",
+               skipped: "Image check skipped."}[g.status];
+  el.textContent = msg + (g.checked_by ? ` (checked by ${g.checked_by})` : "");
+}
+
+function showScene(j) {
+  $("sceneSection").classList.remove("hidden"); $("askSection").classList.remove("hidden");
+  showGuard(j.guardrail);
+  const c = j.counts;
+  $("counts").innerHTML = "<tr><th>Damage level</th><th>Buildings</th></tr>" +
+    LEVELS.map(l => `<tr><td><span class="dot" style="background:${COL[l]}"></span>${l}</td><td>${c[l]}</td></tr>`).join("") +
+    `<tr><td><b>damaged (minor+major+destroyed)</b></td><td><b>${c.damaged}</b></td></tr><tr><td>total</td><td>${c.total}</td></tr>`;
+  const q = j.quadrant_counts, names = ["top-left", "top-right", "bottom-left", "bottom-right"];
+  $("quads").innerHTML = "<tr><th>Quadrant</th><th>total</th><th>damaged</th><th>destroyed</th></tr>" +
+    names.map(n => `<tr><td>${n}</td><td>${q[n].total}</td><td>${q[n].damaged}</td><td>${q[n].destroyed}</td></tr>`).join("");
+  const t = j.timings_s || {};
+  $("timing").textContent = t.segmentation != null ? `segmentation ${t.segmentation}s · damage ${t.damage}s` : "loaded from cache";
+  $("tabs").querySelector('[data-k="answer"]').classList.add("hidden");
+  setView("map");
+}
+
+function setView(k) {
+  view = k; $("mainImg").src = U(images[k]);
+  for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.k === k);
+}
+for (const b of $("tabs").children) b.onclick = () => setView(b.dataset.k);
+
+$("examples").innerHTML = EXAMPLES.map(e => `<button>${e}</button>`).join("");
+for (const b of $("examples").children) b.onclick = () => { $("question").value = b.textContent; ask(); };
+$("askBtn").onclick = ask;
+$("question").onkeydown = e => { if (e.key === "Enter") ask(); };
+
+async function ask() {
+  const text = $("question").value.trim(); if (!text || !scene) return;
+  const st = $("askStatus"); busy(st, "Understanding the question and checking the buildings…"); $("askBtn").disabled = true;
+  try {
+    const r = await fetch(U(`/api/scenes/${scene.scene_id}/questions`), {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: text})});
+    const j = await r.json(); if (!r.ok) throw new Error(j.detail || r.statusText);
+    st.textContent = ""; showAnswer(j); answers.push(j);
+    if (sample) { const i = sample.questions.findIndex(q => q.question === text); const q = sample.questions[i];
+      if (q && q.answer !== undefined) $("pqr" + i).textContent = sameAnswer(j.answer, q.answer) ? "✅" : "❌"; }
+    const h = document.createElement("div"); h.innerHTML = `<b>${j.answer}</b> — ${text}`; h.onclick = () => showAnswer(j);
+    $("history").prepend(h);
+    return j;
+  } catch (e) { fail(st, "Error: " + e.message); }
+  finally { $("askBtn").disabled = false; }
+}
+
+function showAnswer(j) {
+  $("answer").classList.remove("hidden");
+  const big = $("ansBig"); big.textContent = j.answer; big.className = "big" + (j.answer === "cannot be determined" ? " cbd" : "");
+  const rows = [["Question", j.question], ["Type", j.question_type], ["Damage levels", (j.damage_levels || []).join(", ") || "—"],
+    ["Region", j.region ? `[${j.region.join(", ")}]` + (j.region_name ? ` (${j.region_name})` : "") : "null"],
+    ["Evidence", `${j.evidence_building_ids.length} building(s)`], ["Parsed by", {template: "template rules", vlm: "VLM (Qwen3.5-2B)", fallback: "fallback (VLM unavailable)"}[j.parser] || j.parser]];
+  if (j.note) rows.push(["Note", j.note]);
+  $("ansKv").innerHTML = rows.map(([k, v]) => `<div>${k}</div><div>${String(v).replace(/</g, "&lt;")}</div>`).join("");
+  $("ansJson").textContent = JSON.stringify(j.official);
+  const k = expected[j.question];
+  if (k && k.answer !== undefined) {
+    const ok = sameAnswer(j.answer, k.answer), ri = iou(j.region, k.region);
+    $("ansMatch").innerHTML = `<div class="match ${ok ? "ok" : "no"}">${ok ? "✅ Matches" : "❌ Differs from"} the practice key: <b>${fmtAns(k.answer)}</b>
+      · region IoU with key ${ri.toFixed(2)}${k.region ? ` (key region [${k.region.join(", ")}])` : " (key region null)"}</div>`;
+  } else $("ansMatch").innerHTML = "";
+  if (j.annotation_url) { images.answer = j.annotation_url + "?t=" + Date.now(); $("tabs").querySelector('[data-k="answer"]').classList.remove("hidden"); setView("answer"); }
+}
+$("copyBtn").onclick = () => navigator.clipboard.writeText($("ansJson").textContent);
+$("dlBtn").onclick = () => {
+  const blob = new Blob([answers.map(a => JSON.stringify(a.official)).join("\n") + "\n"], {type: "application/jsonl"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "answers.jsonl"; a.click();
+};
+health();
+loadSamples();
+</script>
+</body>
+</html>
