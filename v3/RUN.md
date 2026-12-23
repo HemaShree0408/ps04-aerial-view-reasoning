@@ -6,7 +6,6 @@
 - **Image check order:**
   1. **Metadata.** If both files carry satellite metadata (GeoTIFF tags, or a satellite/sensor name such as WorldView or Sentinel in EXIF, XMP or PNG text), the VLM is skipped and the pair goes straight to segmentation.
   2. **VLM.** Otherwise Qwen3.5-2B checks the pair.
-  3. **CLIP backup.** If the VLM fails, a local CLIP check decides whether the images are aerial.
 - **Demo pair with metadata:** `python tools/add_satellite_metadata.py <pre.jpg> <post.jpg> --out demo_metadata`. The dataset images themselves carry no metadata.
 
 ## 1. Install (once)
@@ -21,7 +20,7 @@ Needed files:
 
 - `models/mask2former_kit/model.safetensors` (431 MB, from the counting kit; not in git).
 
-Downloaded on first use into the Hugging Face cache: Qwen3.5-2B (~4.5 GB) and CLIP ViT-B/32 (~600 MB).
+Downloaded on first use into the Hugging Face cache: Qwen3.5-2B (~4.5 GB).
 On a CPU, Qwen3.5-2B takes several seconds to parse a free-form question and longer for the image check.
 
 ## 2. Web demo

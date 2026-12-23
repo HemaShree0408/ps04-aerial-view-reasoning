@@ -16,14 +16,7 @@ def guard(before, after, mode=None):
     try:
         r = vlm.check_images(before, after)
     except vlm.VLMError as e:
-        # Nemotron image call failed: fall back to the local CLIP check
-        try:
-            from . import local_guard
-            r = local_guard.check_images(before, after)
-            r["vlm_error"] = str(e)[:200]
-        except Exception as e2:
-            return {"status": "unavailable", "allowed": mode != "strict",
-                    "error": f"{str(e)[:200]} | local check failed: {str(e2)[:100]}"}
+        return {"status": "unavailable", "allowed": mode != "strict", "error": str(e)[:300]}
     return {"status": "passed" if r["usable_for_analysis"] else "rejected",
             "allowed": r["usable_for_analysis"], **r}
 

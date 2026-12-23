@@ -43,7 +43,7 @@ flowchart TD
 
 | Component | Selected model / method | Responsibility |
 | - | - | - |
-| Input guardrail | Image metadata check, then Qwen3.5-2B (local), then CLIP backup | Check that both inputs look like satellite imagery and flag unusable pairs |
+| Input guardrail | Image metadata check, then Qwen3.5-2B (local) | Check that both inputs look like satellite imagery and flag unusable pairs |
 | Building segmentation | Firework2026/mask2former-satellite | Produce building masks for footprint extraction |
 | Damage classification | Custom-trained Siamese U-Net (`unet_best.pt`, ResNet34 encoder) | Grade each building as no-damage, minor, major or destroyed from the before/after pair |
 | Region assignment | Polygon area centroid (shoelace formula) | Place each building in exactly one quadrant and one half per axis |
@@ -91,7 +91,7 @@ Show both images side by side. The output panel shows the answer, the evidence h
 
 ### Stage 2 — VLM image guardrail
 
-First read the files' metadata (`backend/metadata_check.py`). If both files carry satellite metadata (GeoTIFF tags, or a satellite or sensor name such as WorldView or Sentinel in EXIF, XMP or PNG text), skip the VLM and go straight to segmentation. GPS coordinates alone do not count, because phone photos have them too. Otherwise send both images to Qwen3.5-2B, running locally. If the VLM fails, a local CLIP check decides whether both images are aerial views. Request a strict structured response such as:
+First read the files' metadata (`backend/metadata_check.py`). If both files carry satellite metadata (GeoTIFF tags, or a satellite or sensor name such as WorldView or Sentinel in EXIF, XMP or PNG text), skip the VLM and go straight to segmentation. GPS coordinates alone do not count, because phone photos have them too. Otherwise send both images to Qwen3.5-2B, running locally. Request a strict structured response such as:
 
 ```json
 {
