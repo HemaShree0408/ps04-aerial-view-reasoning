@@ -292,7 +292,7 @@ function showGuard(g) {
                rejected: "✖ Image check failed: " + (g.reason || ""),
                unavailable: "⚠ Image check unavailable (VLM did not respond); analysis continued.",
                skipped: "Image check skipped."}[g.status];
-  el.textContent = msg;
+  el.textContent = msg + (g.checked_by ? ` (checked by ${g.checked_by})` : "");
 }
 
 function showScene(j) {

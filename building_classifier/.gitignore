@@ -1,0 +1,6 @@
+data/
+runs/
+*.pt
+*.zip
+__pycache__/
+outputs/
